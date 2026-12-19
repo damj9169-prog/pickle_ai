@@ -497,6 +497,14 @@ def main():
     except Exception as e:
         print(f"[error] rank_pages: {e}", file=sys.stderr)
 
+    # ポケ蔵（pokeso.jp）関西＋通販データを取得して downloads/pokeso-kansai-online.json に保存
+    try:
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import fetch_pokeso
+        fetch_pokeso.update()
+    except Exception as e:
+        print(f"[error] fetch_pokeso: {e}", file=sys.stderr)
+
     rebuild_index(built, extra)
 
 
