@@ -106,15 +106,21 @@ def fetch_via_xvfb_chrome():
     args = [
         chrome,
         f"--remote-debugging-port={port}",
+        "--remote-allow-origins=*",
         f"--user-data-dir={tmpdir}",
+        "--no-first-run",
+        "--no-default-browser-check",
         "--no-sandbox",
         "--disable-dev-shm-usage",
+        "--disable-gpu",
         "--disable-blink-features=AutomationControlled",
         "--window-size=1280,900",
         URL,
     ]
-    cmd = ([xvfb, "-a"] + args) if xvfb else (args + ["--headless=new"])
-    proc = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    cmd = ([xvfb, "-a", "-s", "-screen 0 1280x900x24"] + args) if xvfb else (args + ["--headless=new"])
+    log_path = os.path.join(tmpdir, "chrome.log")
+    log_f = open(log_path, "w", encoding="utf-8", errors="ignore")
+    proc = subprocess.Popen(cmd, stdout=log_f, stderr=log_f)
     try:
         ws_url = None
         for _ in range(25):
@@ -131,6 +137,9 @@ def fetch_via_xvfb_chrome():
             except Exception:
                 continue
         if not ws_url:
+            log_f.flush()
+            with open(log_path, "r", encoding="utf-8", errors="ignore") as lf:
+                print(f"[pokeso] chrome log: {lf.read()[:600]}")
             return None, None, "no_cdp"
 
         js_extract = """(() => {
@@ -167,6 +176,7 @@ def fetch_via_xvfb_chrome():
             proc.wait(timeout=5)
         except Exception:
             proc.kill()
+        log_f.close()
         shutil.rmtree(tmpdir, ignore_errors=True)
 
 
